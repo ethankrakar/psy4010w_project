@@ -278,11 +278,9 @@ tibble(
         caption = "F-tests of interaction terms (2021 survey data)")
 ```
 
-In the multivariable logistic regression (@tbl-logistic) work arrangment was the strongest predictor of perceived productivity. Relative to fully in-office workers, fully remote and hybrid workers had substanitally higher odds of reporting productivity increases. Technology workers had higher odds while education workers had one of the lowest odds. Other demographics (age, years of experience, and gender) were not signifcant predictors.
-
 ### Discussion
 
-These results lend support to my hypothesis. Remote and hybrid workers reported higher perceived productivity across all age and experience groups, but the type of industry a worker was in differed. Specifically, technology workers had the highest odds of reporting a productivity increase while remote workers had the lowest. Despite this, every industry reported a productivity benefit, but each differed in their strengths. These findings, however, should be taken lightly given the nature of self reporting. Future research could give company executives the same survey and compare these results to indivdual perceptions. 
+ 
 
 ### Conclusion
 
