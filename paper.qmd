@@ -37,181 +37,246 @@ Work arrangment x years in the workforce.
 A significant interaction would show that the association between remote work and perceived productivity differs across that demographic group. A non-significant interaction, with a consistenet main effect of remote work, would suggest the benefit is similar across groups. 
 
 ## Results
+<!--
+OPTIONAL: paste this into the YAML header at the very top of Paper.qmd.
+It hides the code, messages, and warnings, so only tables and figures show up.
+
+execute:
+  echo: false
+  message: false
+  warning: false
+-->
+
 ```{r}
 #| label: setup
-#| include: false
-
 library(tidyverse)
-set.seed(123)   # makes simulated p-values reproducible
+library(knitr)
 
-# NOTE: the CSV must be in the same folder as this .qmd file
-df <- read.csv("The Impacts of Working Remotely and in an Office Survey 2.csv") %>%
-  rename(productivity = Do.you.think.that.working.from.home.increases.your.work.productivity.,
-         arrangement  = Current.Work.Arrangement,
-         experience   = Years.of.Experience,
-         age          = Age.Group,
-         industry     = Industry,
-         gender       = Gender)
-
-# Order the age/experience groups correctly (sorted by the first number in each label)
-df <- df %>%
-  mutate(
-    prod_bin   = as.integer(productivity == "Yes"),
-    age        = factor(age, levels = unique(age)[order(parse_number(unique(age)))]),
-    experience = factor(experience, levels = unique(experience)[order(parse_number(unique(experience)))]),
-    age_num    = as.numeric(age),
-    exp_num    = as.numeric(experience)
-  )
-
-# Helper: Cramér's V (effect size) without needing extra packages
-cramers_v <- function(tab) {
-  chi <- suppressWarnings(chisq.test(tab, correct = FALSE))$statistic
-  unname(sqrt(chi / (sum(tab) * (min(dim(tab)) - 1))))
-}
-
-# Helper: format p-values
+# Formats p-values for tables
 fmt_p <- function(p) ifelse(p < .001, "< .001", sprintf("%.3f", p))
-
-# Helper: chi-square test of one predictor vs. productivity
-run_chisq <- function(data, var) {
-  tab  <- table(data[[var]], data$productivity)
-  test <- suppressWarnings(chisq.test(tab))
-  simulated <- min(test$expected) < 5          # use simulation if any expected count < 5
-  if (simulated) test <- chisq.test(tab, simulate.p.value = TRUE, B = 10000)
-  tibble(Predictor = var,
-         N         = sum(tab),
-         ChiSq     = round(unname(test$statistic), 2),
-         df        = if (simulated) NA_real_ else unname(test$parameter),
-         p         = test$p.value,
-         CramersV  = round(cramers_v(tab), 3),
-         Simulated = simulated)
-}
 ```
 
-
-
-### Work Arrangement
-
+## Dataset 1: Kaggle survey
 
 ```{r}
-#| label: fig-arrangement
-#| fig-cap: "Perceived Productivity Benefit by Current Work Arrangement"
-#| fig-width: 7
-#| fig-height: 4.5
+#| label: kaggle-data
 
-ggplot(df, aes(x = arrangement, fill = productivity)) +
-  geom_bar(position = "fill") +
-  scale_y_continuous(labels = scales::percent) +
-  labs(x = "Current Work Arrangement",
-       y = "Percentage of Respondents",
-       fill = "WFH Increases Productivity?") +
-  theme_minimal() +
-  theme(legend.position = "bottom")
+kg <- read_csv("The_Impacts_of_Working_Remotely_and_in_an_Office_Survey_2.csv",
+               show_col_types = FALSE) |>
+  rename(
+    age_group    = `Age Group`,
+    industry     = Industry,
+    experience   = `Years of Experience`,
+    arrangement  = `Current Work Arrangement`,
+    productivity = `Do you think that working from home increases your work productivity?`
+  ) |>
+  mutate(
+    prod_yes    = as.integer(productivity == "Yes"),   # 1 = Yes, 0 = No
+    arrangement = factor(arrangement,
+                         levels = c("Fully In-Office", "Hybrid", "Fully Remote"))
+  )
 ```
 
-```{r}
-#| label: tbl-arrangement-desc
-#| tbl-cap: "Perceived Productivity Benefit by Current Work Arrangement"
+### Perceived productivity by work arrangement
 
-df %>%
-  group_by(`Work arrangement` = arrangement) %>%
-  summarise(N = n(),
-            `Said Yes` = sum(prod_bin),
-            `% Yes` = round(100 * mean(prod_bin), 1)) %>%
-  knitr::kable(align = "lrrr")
+```{r}
+#| label: kaggle-overall-table
+
+kg_table <- kg |>
+  group_by(arrangement) |>
+  summarise(n = n(),
+            n_yes = sum(prod_yes),
+            percent_yes = 100 * mean(prod_yes),
+            .groups = "drop")
+
+kable(kg_table, digits = 1,
+      col.names = c("Work arrangement", "n", "Said yes (n)", "Said yes (%)"),
+      caption = "Share of respondents who say working from home increases their productivity")
+
+chi <- chisq.test(table(kg$arrangement, kg$prod_yes))
+
+tibble(`Chi-square` = round(unname(chi$statistic), 2),
+       df = unname(chi$parameter),
+       p = fmt_p(chi$p.value)) |>
+  kable(caption = "Chi-square test: work arrangement and perceived productivity")
 ```
 
 ```{r}
-#| label: tbl-pairwise
-#| tbl-cap: "Pairwise Comparisons Between Work Arrangements (Holm-Adjusted p-values)"
+#| label: kaggle-figure
+#| fig-height: 4
+#| fig-width: 6
 
-yes_n <- table(df$arrangement, df$productivity)[, "Yes"]
-tot_n <- rowSums(table(df$arrangement, df$productivity))
-pw <- pairwise.prop.test(yes_n, tot_n, p.adjust.method = "holm")$p.value
+ggplot(kg_table, aes(x = arrangement, y = percent_yes, fill = arrangement)) +
+  geom_col(width = 0.6, show.legend = FALSE) +
+  geom_text(aes(label = paste0(round(percent_yes), "%")), vjust = -0.5) +
+  scale_y_continuous(limits = c(0, 100)) +
+  scale_fill_brewer(palette = "Set2") +
+  labs(x = NULL, y = "% saying WFH increases productivity",
+       title = "Perceived productivity by work arrangement") +
+  theme_minimal(base_size = 12)
+```
 
-as.data.frame(as.table(pw)) %>%
-  filter(!is.na(Freq)) %>%
-  transmute(`Group 1` = Var1, `Group 2` = Var2, `p (Holm)` = fmt_p(Freq)) %>%
-  knitr::kable(align = "llr")
+### Does the remote-work effect differ by group?
+
+```{r}
+#| label: kaggle-interactions
+
+# Age group
+age_test <- anova(
+  glm(prod_yes ~ arrangement + age_group, family = binomial, data = kg),
+  glm(prod_yes ~ arrangement * age_group, family = binomial, data = kg),
+  test = "Chisq")
+
+# Industry
+ind_test <- anova(
+  glm(prod_yes ~ arrangement + industry, family = binomial, data = kg),
+  glm(prod_yes ~ arrangement * industry, family = binomial, data = kg),
+  test = "Chisq")
+
+# Years of experience
+exp_test <- anova(
+  glm(prod_yes ~ arrangement + experience, family = binomial, data = kg),
+  glm(prod_yes ~ arrangement * experience, family = binomial, data = kg),
+  test = "Chisq")
+
+tibble(
+  Interaction = c("Work arrangement x Age group",
+                  "Work arrangement x Industry",
+                  "Work arrangement x Years of experience"),
+  df    = c(age_test$Df[2], ind_test$Df[2], exp_test$Df[2]),
+  Chisq = c(age_test$Deviance[2], ind_test$Deviance[2], exp_test$Deviance[2]),
+  p     = fmt_p(c(age_test$`Pr(>Chi)`[2], ind_test$`Pr(>Chi)`[2], exp_test$`Pr(>Chi)`[2]))
+) |>
+  kable(digits = 2, col.names = c("Interaction tested", "df", "Chi-square", "p"),
+        caption = "Likelihood-ratio tests of interaction terms (Kaggle data)")
 ```
 
 
-The results from the work arrangement section show that those who work remotely and hybrid are 4 to 5 times as likely as in office workers to say working from home boosts productivity. Hybrid and remote workers don't differ from each other. 
-
-
-### Industry
+## Dataset 2: 2021 remote working survey
 
 ```{r}
-#| label: fig-industry
-#| fig-cap: "Perceived Productivity Benefit by Industry"
-#| fig-width: 10
-#| fig-height: 6
+#| label: rws-data
 
-ggplot(df, aes(x = industry, fill = productivity)) +
-  geom_bar(position = "fill") +
-  scale_y_continuous(labels = scales::percent) +
-  labs(x = "Industry",
-       y = "Percentage of Respondents",
-       fill = "WFH Increases Productivity?") +
-  theme_minimal() +
-  theme(axis.text.x = element_text(angle = 35, hjust = 1),
-        legend.position = "bottom")
+rws <- read_csv("2021_rws.csv", locale = locale(encoding = "windows-1252"),
+                show_col_types = FALSE) |>
+  rename(
+    birth_year  = matches("^What year were you born"),
+    tenure      = matches("^How long have you been in your current job"),
+    industry    = matches("^Which of the following best describes your industry"),
+    occupation  = matches("^Which of the following best describes your current occupation"),
+    remote_time = matches("^Thinking about your current job, how much of your work time have you spent working remotely this year"),
+    prod_text   = matches("^This question is about your productivity")
+  ) |>
+  mutate(
+    # Outcome: % change in productivity when remote (-50 to +50)
+    prod_change = case_when(
+      str_detect(prod_text, "about same")      ~ 0,
+      str_detect(prod_text, "more productive") ~  as.numeric(str_extract(prod_text, "\\d+")),
+      str_detect(prod_text, "less productive") ~ -as.numeric(str_extract(prod_text, "\\d+"))
+    ),
+    # % of work time spent remote (0 to 100)
+    remote_pct = case_when(
+      str_detect(remote_time, "^Rarely")        ~ 0,
+      str_detect(remote_time, "^Less than 10%") ~ 5,
+      TRUE                                      ~ as.numeric(str_extract(remote_time, "^\\d+"))
+    ),
+    # Age groups
+    age_group = cut(2021 - birth_year,
+                    breaks = c(17, 24, 34, 44, 54, Inf),
+                    labels = c("18-24", "25-34", "35-44", "45-54", "55+")),
+    # Occupation: keep the broad group name
+    occupation_group = sub(" - .*$", "", occupation)
+  )
 ```
 
-In terms of industry, tech is extremely high while retail/hospitality is low. This makes sense given the apparent difficulties with remote work in retail/hospitality.
-
-### Age and Years of Experience
-
-Age and years of experience does not appear to have an effect.
-
-### Summary of Chi-Square Tests
+### Average productivity change when working remotely
 
 ```{r}
-#| label: tbl-chisq
-#| tbl-cap: "Chi-Square Tests of Perceived Productivity by Predictor"
+#| label: rws-overall
 
-chisq_results <- map_dfr(c("arrangement", "industry", "experience", "age"),
-                         ~ run_chisq(df, .x)) %>%
-  mutate(p_holm = p.adjust(p, method = "holm"))   # correct for running multiple tests
+tt <- t.test(rws$prod_change, mu = 0)
 
-chisq_results %>%
-  mutate(Predictor = recode(Predictor,
-                            arrangement = "Work arrangement",
-                            industry    = "Industry",
-                            experience  = "Years of experience",
-                            age         = "Age group"),
-         p      = fmt_p(p),
-         p_holm = fmt_p(p_holm)) %>%
-  select(Predictor, N, `χ²` = ChiSq, df, p, `p (Holm)` = p_holm, `Cramér's V` = CramersV) %>%
-  knitr::kable(align = "lrrrrrr")
+tibble(
+  n = nrow(rws),
+  `Mean change (%)` = round(mean(rws$prod_change), 1),
+  `95% CI` = sprintf("%.1f to %.1f", tt$conf.int[1], tt$conf.int[2]),
+  t = round(unname(tt$statistic), 2),
+  df = unname(tt$parameter),
+  p = fmt_p(tt$p.value)
+) |>
+  kable(caption = "One-sample t-test: is the average reported change different from 0?")
 ```
 
-Work arrangement and industry were significantly associated with perceived productivity, even after Holm correction, whereas age group and years of experience were not (@tbl-chisq)
+```{r}
+#| label: rws-group-means
 
-### Logistic Regression
+rws |> group_by(age_group) |>
+  summarise(n = n(), mean_change = mean(prod_change), .groups = "drop") |>
+  kable(digits = 1, col.names = c("Age group", "n", "Mean change (%)"),
+        caption = "Reported productivity change by age group")
+
+rws |> group_by(industry) |>
+  summarise(n = n(), mean_change = mean(prod_change), .groups = "drop") |>
+  kable(digits = 1, col.names = c("Industry", "n", "Mean change (%)"),
+        caption = "Reported productivity change by industry")
+
+rws |> group_by(occupation_group) |>
+  summarise(n = n(), mean_change = mean(prod_change), .groups = "drop") |>
+  kable(digits = 1, col.names = c("Occupation", "n", "Mean change (%)"),
+        caption = "Reported productivity change by occupation")
+
+rws |> group_by(tenure) |>
+  summarise(n = n(), mean_change = mean(prod_change), .groups = "drop") |>
+  kable(digits = 1, col.names = c("Time in current job", "n", "Mean change (%)"),
+        caption = "Reported productivity change by time in current job")
+```
 
 ```{r}
-#| label: tbl-logistic
-#| tbl-cap: "Logistic Regression Predicting Perceived Productivity Increase (Odds Ratios)"
+#| label: rws-figure
+#| fig-height: 4
+#| fig-width: 6
 
-# Copy of the data with Fully In-Office as the reference group for arrangement
-df_model <- df %>%
-  mutate(arrangement = relevel(factor(arrangement), ref = "Fully In-Office"))
+rws |>
+  group_by(age_group) |>
+  summarise(mean = mean(prod_change),
+            se = sd(prod_change) / sqrt(n()), .groups = "drop") |>
+  ggplot(aes(x = age_group, y = mean)) +
+  geom_col(fill = "steelblue", width = 0.6) +
+  geom_errorbar(aes(ymin = mean - 1.96 * se, ymax = mean + 1.96 * se), width = 0.2) +
+  labs(x = "Age group", y = "Mean reported productivity change (%)",
+       title = "Reported productivity change when remote, by age group",
+       caption = "Error bars show 95% confidence intervals") +
+  theme_minimal(base_size = 12)
+```
 
-m <- glm(prod_bin ~ arrangement + experience + industry + age + gender,
-         data = df_model, family = binomial)
+### Does the effect of remote time differ by group?
 
-coefs <- summary(m)$coefficients
-ci    <- confint.default(m)   # Wald 95% confidence intervals
+```{r}
+#| label: rws-interactions
 
-tibble(Term = rownames(coefs),
-       OR   = exp(coefs[, "Estimate"]),
-       `95% CI Lower` = exp(ci[, 1]),
-       `95% CI Upper` = exp(ci[, 2]),
-       p    = fmt_p(coefs[, "Pr(>|z|)"])) %>%
-  filter(Term != "(Intercept)") %>%
-  mutate(Term = str_replace(Term, "^(arrangement|experience|industry|age|gender)", "\\1: ")) %>%
-  knitr::kable(digits = 2, align = "lrrrr")
+age_t <- anova(lm(prod_change ~ remote_pct + age_group, data = rws),
+               lm(prod_change ~ remote_pct * age_group, data = rws))
+
+ind_t <- anova(lm(prod_change ~ remote_pct + industry, data = rws),
+               lm(prod_change ~ remote_pct * industry, data = rws))
+
+occ_t <- anova(lm(prod_change ~ remote_pct + occupation_group, data = rws),
+               lm(prod_change ~ remote_pct * occupation_group, data = rws))
+
+ten_t <- anova(lm(prod_change ~ remote_pct + tenure, data = rws),
+               lm(prod_change ~ remote_pct * tenure, data = rws))
+
+tibble(
+  Interaction = c("% time remote x Age group",
+                  "% time remote x Industry",
+                  "% time remote x Occupation",
+                  "% time remote x Time in current job"),
+  df = c(age_t$Df[2], ind_t$Df[2], occ_t$Df[2], ten_t$Df[2]),
+  F  = c(age_t$F[2],  ind_t$F[2],  occ_t$F[2],  ten_t$F[2]),
+  p  = fmt_p(c(age_t$`Pr(>F)`[2], ind_t$`Pr(>F)`[2], occ_t$`Pr(>F)`[2], ten_t$`Pr(>F)`[2]))
+) |>
+  kable(digits = 2, col.names = c("Interaction tested", "df", "F", "p"),
+        caption = "F-tests of interaction terms (2021 survey data)")
 ```
 
 In the multivariable logistic regression (@tbl-logistic) work arrangment was the strongest predictor of perceived productivity. Relative to fully in-office workers, fully remote and hybrid workers had substanitally higher odds of reporting productivity increases. Technology workers had higher odds while education workers had one of the lowest odds. Other demographics (age, years of experience, and gender) were not signifcant predictors.
