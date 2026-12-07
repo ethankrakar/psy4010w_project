@@ -42,16 +42,16 @@ To test whether the benefit of remote work is similar across groups, I added int
 library(tidyverse)
 library(knitr)
 
-# Formats p-values for tables
-fmt_p <- function(p) ifelse(p < .001, "< .001", sprintf("%.3f", p))
+# p-value formats: one for tables, one for sentences
+fmt_p  <- function(p) ifelse(p < .001, "< .001", sprintf("%.3f", p))
+p_text <- function(p) ifelse(p < .001, "< .001", paste0("= ", sprintf("%.3f", p)))
 ```
 
-## Dataset 1: Kaggle survey
-
 ```{r}
-#| label: kaggle-data
+#| label: load-data
 #| include: false
 
+# ---- Kaggle data ----
 kg <- read_csv("The_Impacts_of_Working_Remotely_and_in_an_Office_Survey_2.csv",
                show_col_types = FALSE) |>
   rename(
@@ -66,98 +66,8 @@ kg <- read_csv("The_Impacts_of_Working_Remotely_and_in_an_Office_Survey_2.csv",
     arrangement = factor(arrangement,
                          levels = c("Fully In-Office", "Hybrid", "Fully Remote"))
   )
-```
 
-### Perceived productivity by work arrangement
-
-```{r}
-#| label: kaggle-overall-table
-
-kg_table <- kg |>
-  group_by(arrangement) |>
-  summarise(n = n(),
-            n_yes = sum(prod_yes),
-            percent_yes = 100 * mean(prod_yes),
-            .groups = "drop")
-
-kable(kg_table, digits = 1,
-      col.names = c("Work arrangement", "n", "Said yes (n)", "Said yes (%)"))
-```
-
-*Table 1.* Share of respondents in each work arrangement who say working from home increases their productivity (Kaggle data).
-
-```{r}
-#| label: kaggle-chisq-table
-
-chi <- chisq.test(table(kg$arrangement, kg$prod_yes))
-
-tibble(`Chi-square` = round(unname(chi$statistic), 2),
-       df = unname(chi$parameter),
-       p = fmt_p(chi$p.value)) |>
-  kable()
-```
-
-*Table 2.* Chi-square test of the association between work arrangement and perceived productivity (Kaggle data).
-
-```{r}
-#| label: kaggle-figure
-#| fig-height: 4
-#| fig-width: 6
-
-ggplot(kg_table, aes(x = arrangement, y = percent_yes, fill = arrangement)) +
-  geom_col(width = 0.6, show.legend = FALSE) +
-  geom_text(aes(label = paste0(round(percent_yes), "%")), vjust = -0.5) +
-  scale_y_continuous(limits = c(0, 100)) +
-  scale_fill_brewer(palette = "Set2") +
-  labs(x = NULL, y = "% saying WFH increases productivity") +
-  theme_minimal(base_size = 12)
-```
-
-*Figure 1.* Percentage of respondents who say working from home increases their productivity, by work arrangement (Kaggle data).
-
-### Does the remote-work effect differ by group?
-
-```{r}
-#| label: kaggle-interactions
-
-# Age group
-age_test <- anova(
-  glm(prod_yes ~ arrangement + age_group, family = binomial, data = kg),
-  glm(prod_yes ~ arrangement * age_group, family = binomial, data = kg),
-  test = "Chisq")
-
-# Industry
-ind_test <- anova(
-  glm(prod_yes ~ arrangement + industry, family = binomial, data = kg),
-  glm(prod_yes ~ arrangement * industry, family = binomial, data = kg),
-  test = "Chisq")
-
-# Years of experience
-exp_test <- anova(
-  glm(prod_yes ~ arrangement + experience, family = binomial, data = kg),
-  glm(prod_yes ~ arrangement * experience, family = binomial, data = kg),
-  test = "Chisq")
-
-tibble(
-  Interaction = c("Work arrangement x Age group",
-                  "Work arrangement x Industry",
-                  "Work arrangement x Years of experience"),
-  df    = c(age_test$Df[2], ind_test$Df[2], exp_test$Df[2]),
-  Chisq = c(age_test$Deviance[2], ind_test$Deviance[2], exp_test$Deviance[2]),
-  p     = fmt_p(c(age_test$`Pr(>Chi)`[2], ind_test$`Pr(>Chi)`[2], exp_test$`Pr(>Chi)`[2]))
-) |>
-  kable(digits = 2, col.names = c("Interaction tested", "df", "Chi-square", "p"))
-```
-
-*Table 3.* Likelihood-ratio tests of whether the effect of work arrangement on perceived productivity differs by age group, industry, and years of experience (Kaggle data). A p-value above .05 means no significant difference between groups.
-
-
-## Dataset 2: 2021 remote working survey
-
-```{r}
-#| label: rws-data
-#| include: false
-
+# ---- 2021 survey data ----
 rws <- read_csv("2021_rws.csv", locale = locale(encoding = "windows-1252"),
                 show_col_types = FALSE) |>
   rename(
@@ -186,74 +96,72 @@ rws <- read_csv("2021_rws.csv", locale = locale(encoding = "windows-1252"),
                     breaks = c(17, 24, 34, 44, 54, Inf),
                     labels = c("18-24", "25-34", "35-44", "45-54", "55+")),
     # Occupation: keep the broad group name
-    occupation_group = sub(" - .*$", "", occupation)
+    occupation_group = sub(" - .*$", "", occupation),
+    # Put time in job in a sensible order
+    tenure = factor(tenure, levels = c("Between 6 and 12 months",
+                                       "Between 1 and 5 years",
+                                       "More than 5 years"))
   )
 ```
 
-### Average productivity change when working remotely
+## Dataset 1: Kaggle survey
 
 ```{r}
-#| label: rws-overall
+#| label: tbl-kaggle
+#| tbl-cap: "Perceived Productivity Benefit of Working From Home by Work Arrangement (Kaggle Data)"
+
+kg_table <- kg |>
+  group_by(arrangement) |>
+  summarise(n = n(),
+            n_yes = sum(prod_yes),
+            percent_yes = 100 * mean(prod_yes),
+            .groups = "drop")
+
+chi <- chisq.test(table(kg$arrangement, kg$prod_yes))
+
+kable(kg_table, digits = 1,
+      col.names = c("Work arrangement", "n", "Said yes (n)", "Said yes (%)"))
+```
+
+*Note.* "Said yes" = respondents who said working from home increases their productivity. Chi-square test of work arrangement and perceived productivity: chi-square(`r chi$parameter`) = `r round(chi$statistic, 2)`, *p* `r p_text(chi$p.value)`.
+
+## Dataset 2: 2021 remote working survey
+
+```{r}
+#| label: tbl-groups
+#| tbl-cap: "Average Reported Productivity Change When Working Remotely, Overall and by Group (2021 Survey Data)"
 
 tt <- t.test(rws$prod_change, mu = 0)
+tt_text <- sprintf("*M* = %.1f%%, 95%% CI [%.1f, %.1f], *t*(%d) = %.2f, *p* %s",
+                   mean(rws$prod_change), tt$conf.int[1], tt$conf.int[2],
+                   as.integer(tt$parameter), unname(tt$statistic), p_text(tt$p.value))
 
-tibble(
-  n = nrow(rws),
-  `Mean change (%)` = round(mean(rws$prod_change), 1),
-  `95% CI` = sprintf("%.1f to %.1f", tt$conf.int[1], tt$conf.int[2]),
-  t = round(unname(tt$statistic), 2),
-  df = unname(tt$parameter),
-  p = fmt_p(tt$p.value)
+group_means <- function(var, label) {
+  rws |>
+    group_by(Group = .data[[var]]) |>
+    summarise(n = n(), Mean = mean(prod_change), .groups = "drop") |>
+    mutate(Group = as.character(Group), Variable = label, .before = 1)
+}
+
+bind_rows(
+  tibble(Variable = "Overall", Group = "All respondents",
+         n = nrow(rws), Mean = mean(rws$prod_change)),
+  group_means("age_group",        "Age group"),
+  group_means("tenure",           "Time in current job"),
+  group_means("occupation_group", "Occupation"),
+  group_means("industry",         "Industry")
 ) |>
-  kable()
+  mutate(Variable = ifelse(duplicated(Variable), "", Variable)) |>
+  kable(digits = 1, col.names = c("Variable", "Group", "n", "Mean change (%)"))
 ```
 
-*Table 4.* One-sample t-test of whether the average reported productivity change when working remotely differs from 0 (2021 survey data).
+*Note.* Positive values mean respondents reported being more productive when working remotely. Test of whether the overall mean differs from 0: `r tt_text`.
 
 ```{r}
-#| label: rws-age-table
-
-rws |> group_by(age_group) |>
-  summarise(n = n(), mean_change = mean(prod_change), .groups = "drop") |>
-  kable(digits = 1, col.names = c("Age group", "n", "Mean change (%)"))
-```
-
-*Table 5.* Average reported productivity change when working remotely, by age group (2021 survey data).
-
-```{r}
-#| label: rws-industry-table
-
-rws |> group_by(industry) |>
-  summarise(n = n(), mean_change = mean(prod_change), .groups = "drop") |>
-  kable(digits = 1, col.names = c("Industry", "n", "Mean change (%)"))
-```
-
-*Table 6.* Average reported productivity change when working remotely, by industry (2021 survey data).
-
-```{r}
-#| label: rws-occupation-table
-
-rws |> group_by(occupation_group) |>
-  summarise(n = n(), mean_change = mean(prod_change), .groups = "drop") |>
-  kable(digits = 1, col.names = c("Occupation", "n", "Mean change (%)"))
-```
-
-*Table 7.* Average reported productivity change when working remotely, by occupation (2021 survey data).
-
-```{r}
-#| label: rws-tenure-table
-
-rws |> group_by(tenure) |>
-  summarise(n = n(), mean_change = mean(prod_change), .groups = "drop") |>
-  kable(digits = 1, col.names = c("Time in current job", "n", "Mean change (%)"))
-```
-
-*Table 8.* Average reported productivity change when working remotely, by time in current job (2021 survey data).
-
-```{r}
-#| label: rws-figure
+#| label: fig-age
 #| fig-height: 4
 #| fig-width: 6
+#| fig-cap: "Mean Reported Productivity Change When Working Remotely, by Age Group (2021 Survey Data). Error bars show 95% confidence intervals."
 
 rws |>
   group_by(age_group) |>
@@ -266,38 +174,63 @@ rws |>
   theme_minimal(base_size = 12)
 ```
 
-*Figure 2.* Average reported productivity change when working remotely, by age group (2021 survey data). Error bars show 95% confidence intervals.
-
-### Does the effect of remote time differ by group?
+## Differences across groups
 
 ```{r}
-#| label: rws-interactions
+#| label: interaction-models
+#| include: false
 
-age_t <- anova(lm(prod_change ~ remote_pct + age_group, data = rws),
+# Kaggle: logistic regression, likelihood-ratio tests
+k_age <- anova(
+  glm(prod_yes ~ arrangement + age_group, family = binomial, data = kg),
+  glm(prod_yes ~ arrangement * age_group, family = binomial, data = kg), test = "Chisq")
+k_ind <- anova(
+  glm(prod_yes ~ arrangement + industry, family = binomial, data = kg),
+  glm(prod_yes ~ arrangement * industry, family = binomial, data = kg), test = "Chisq")
+k_exp <- anova(
+  glm(prod_yes ~ arrangement + experience, family = binomial, data = kg),
+  glm(prod_yes ~ arrangement * experience, family = binomial, data = kg), test = "Chisq")
+
+# 2021 survey: linear regression, F-tests
+r_age <- anova(lm(prod_change ~ remote_pct + age_group, data = rws),
                lm(prod_change ~ remote_pct * age_group, data = rws))
-
-ind_t <- anova(lm(prod_change ~ remote_pct + industry, data = rws),
+r_ind <- anova(lm(prod_change ~ remote_pct + industry, data = rws),
                lm(prod_change ~ remote_pct * industry, data = rws))
-
-occ_t <- anova(lm(prod_change ~ remote_pct + occupation_group, data = rws),
+r_occ <- anova(lm(prod_change ~ remote_pct + occupation_group, data = rws),
                lm(prod_change ~ remote_pct * occupation_group, data = rws))
-
-ten_t <- anova(lm(prod_change ~ remote_pct + tenure, data = rws),
+r_ten <- anova(lm(prod_change ~ remote_pct + tenure, data = rws),
                lm(prod_change ~ remote_pct * tenure, data = rws))
 
-tibble(
-  Interaction = c("% time remote x Age group",
-                  "% time remote x Industry",
-                  "% time remote x Occupation",
-                  "% time remote x Time in current job"),
-  df = c(age_t$Df[2], ind_t$Df[2], occ_t$Df[2], ten_t$Df[2]),
-  F  = c(age_t$F[2],  ind_t$F[2],  occ_t$F[2],  ten_t$F[2]),
-  p  = fmt_p(c(age_t$`Pr(>F)`[2], ind_t$`Pr(>F)`[2], occ_t$`Pr(>F)`[2], ten_t$`Pr(>F)`[2]))
-) |>
-  kable(digits = 2, col.names = c("Interaction tested", "df", "F", "p"))
+chi_row <- function(a, label) {
+  tibble(Dataset = "Kaggle", Interaction = label,
+         Test = sprintf("chi-square(%d) = %.2f", as.integer(a$Df[2]), a$Deviance[2]),
+         p = fmt_p(a$`Pr(>Chi)`[2]))
+}
+f_row <- function(a, label) {
+  tibble(Dataset = "2021 survey", Interaction = label,
+         Test = sprintf("F(%d, %d) = %.2f", as.integer(a$Df[2]), as.integer(a$Res.Df[2]), a$F[2]),
+         p = fmt_p(a$`Pr(>F)`[2]))
+}
 ```
 
-*Table 9.* F-tests of whether the relationship between share of time spent remote and reported productivity change differs by age group, industry, occupation, and time in current job (2021 survey data). A p-value above .05 means no significant difference between groups.
+```{r}
+#| label: tbl-interactions
+#| tbl-cap: "Tests of Whether the Remote Work Effect Differs Across Groups"
+
+bind_rows(
+  chi_row(k_age, "Work arrangement x Age group"),
+  chi_row(k_ind, "Work arrangement x Industry"),
+  chi_row(k_exp, "Work arrangement x Years of experience"),
+  f_row(r_age, "% time remote x Age group"),
+  f_row(r_ind, "% time remote x Industry"),
+  f_row(r_occ, "% time remote x Occupation"),
+  f_row(r_ten, "% time remote x Time in current job")
+) |>
+  mutate(Dataset = ifelse(duplicated(Dataset), "", Dataset)) |>
+  kable(col.names = c("Dataset", "Interaction tested", "Test statistic", "p"))
+```
+
+*Note.* Each row tests whether the link between remote work and perceived productivity differs across groups. A *p*-value above .05 means no significant difference between groups.
 
 ### Discussion
 
