@@ -234,11 +234,15 @@ bind_rows(
 
 ### Discussion
 
+In the Kaggle data, hybrid (78%) and fully emote (81%) workers were far more likely than in-office workers to say that working from home increases productivity. In the NSW survey, respondents reported being 17.4% more productive on averafe when working remote. This average was positive in every age, tenure, occupation, and industry group.
+
+Across both datasets, the relationship between remote work and perceived productivity did not differ significantly be age, industry or experiecne. One point of note is that occupation came close to significance (p=0.051) sop occupational differences may be worth testing. Some ocupations lacked respondents which could limit the power to detect differences. 
+ 
  
 
 ### Conclusion
 
-This research illustrates that remote work is widely considered a benefit by people. We saw that industry and age/years of experience did not prohibit an increase in perceived productivty. In future research, having results from company executives regarding their entire workforce would be crucial to seeing if employers agree witn their employees assessments.
+This research illustrates that remote work is widely considered a benefit by people. We saw that industry and age/years of experience did not prohibit an increase in perceived productivity. In future research, having results from company executives regarding their entire workforce would be crucial to seeing if employers agree with their employees assessments.
 
 ### Appendix
 This project utilized AI to complete parts. The following prompts were used.
