@@ -27,27 +27,18 @@ The literature reviewed points to one obvious theme, remote work has its benefit
 
 In order to conduct this experiment, I will use results from two data sets. The Kaggle online data set to create comparisons between remote work respondents and office work respondents [@mohamed_elzeini_2023]. The data set was collected using a Google Form. The form was open from September 20, 2021 to September 28, 2022. Respondents answered the form at their own leisure. There were no missing values in the data set and the data was analyzed using Python.I will specifically focus on the variable: Do you think that working from home increases your work productivity? Additionally, the data set has occupations, years in the workforce, and age group which can also be used to find results.
 
-The second data set is a 2021 remote working survey conducted by the New South Wales government [@NSW_2023]. The survey was collected during March and April of 2021. The survey was comissioned to understand worker's attitudes to remote/hybrid work. Respondents had to be employed, have remote work experience in their current job, and live in New South Wales. In this survey, respondents compared their hourly productivity when working remotely with their productivity at their employer's workplace. To use this survey in tandem with the Kaggle data set, I recoded this item into a percentage change from -50 to +50. I also recoded the share of work time spent remotely to a 0–100 scale. Age was calculated from birth year (survey year 2021) and grouped into the same bands as the Kaggle data. I grouped occupation into broad occupational categories and pooled industries with fewer than 50 respondents. Time in current job served as the closest available measure of experience in this dataset, so it captures tenure rather than total years in the workforce.For all these data sets, I will use AI assistance to run codes in R Studio.
+The second data set is a 2021 remote working survey conducted by the New South Wales government [@NSW_2023]. The survey was collected during March and April of 2021. The survey was commissioned to understand worker's attitudes to remote/hybrid work. Respondents had to be employed, have remote work experience in their current job, and live in New South Wales. In this survey, respondents compared their hourly productivity when working remotely with their productivity at their employer's workplace. To use this survey in tandem with the Kaggle data set, I recoded this item into a percentage change from -50 to +50. I also recoded the share of work time spent remotely to a 0–100 scale. Age was calculated from birth year (survey year 2021) and grouped into the same bands as the Kaggle data. I grouped occupation into broad occupational categories and pooled industries with fewer than 50 respondents. Time in current job served as the closest available measure of experience in this dataset, so it captures tenure rather than total years in the workforce.For all these data sets, I will use AI assistance to run codes in R Studio.
 
-My hypothesis is that remote work is associated with higher perceived productivity and that htis benefit is present across demographic groups. I will address this using R Studio and AI assistance for coding.
+My hypothesis is that remote work is associated with higher perceived productivity and that this benefit is present across demographic groups. I will address this using R Studio and AI assistance for coding.
 
 I first checked whether work arrangement was related to perceived productivity. For the Kaggle data I used a chi square test. For the 2021 data, I tested whether the average reported productivity changed differed from zero.
 
-To test whether the benefit of remote work is similar across groups, I added interaction terms between work arrangement and each demographic variable. In the Kaggle data tehse were age group, industry, and years of expereince, using logistic regression. In the 2021 data set these were age group, ocupation, and time in current job, using linear regression. I compared each model with and without the interaction. A signifcant interaction means the remote work effect differs across groups. A non-significant interaction suggests the benefit is similar across groups.
+To test whether the benefit of remote work is similar across groups, I added interaction terms between work arrangement and each demographic variable. In the Kaggle data tehse were age group, industry, and years of experience, using logistic regression. In the 2021 data set these were age group, occupation, and time in current job, using linear regression. I compared each model with and without the interaction. A significant interaction means the remote work effect differs across groups. A non-significant interaction suggests the benefit is similar across groups.
 
 ## Results
-<!--
-OPTIONAL: paste this into the YAML header at the very top of Paper.qmd.
-It hides the code, messages, and warnings, so only tables and figures show up.
-
-execute:
-  echo: false
-  message: false
-  warning: false
--->
-
 ```{r}
 #| label: setup
+#| include: false
 library(tidyverse)
 library(knitr)
 
@@ -59,6 +50,7 @@ fmt_p <- function(p) ifelse(p < .001, "< .001", sprintf("%.3f", p))
 
 ```{r}
 #| label: kaggle-data
+#| include: false
 
 kg <- read_csv("The_Impacts_of_Working_Remotely_and_in_an_Office_Survey_2.csv",
                show_col_types = FALSE) |>
@@ -89,16 +81,23 @@ kg_table <- kg |>
             .groups = "drop")
 
 kable(kg_table, digits = 1,
-      col.names = c("Work arrangement", "n", "Said yes (n)", "Said yes (%)"),
-      caption = "Share of respondents who say working from home increases their productivity")
+      col.names = c("Work arrangement", "n", "Said yes (n)", "Said yes (%)"))
+```
+
+*Table 1.* Share of respondents in each work arrangement who say working from home increases their productivity (Kaggle data).
+
+```{r}
+#| label: kaggle-chisq-table
 
 chi <- chisq.test(table(kg$arrangement, kg$prod_yes))
 
 tibble(`Chi-square` = round(unname(chi$statistic), 2),
        df = unname(chi$parameter),
        p = fmt_p(chi$p.value)) |>
-  kable(caption = "Chi-square test: work arrangement and perceived productivity")
+  kable()
 ```
+
+*Table 2.* Chi-square test of the association between work arrangement and perceived productivity (Kaggle data).
 
 ```{r}
 #| label: kaggle-figure
@@ -110,10 +109,11 @@ ggplot(kg_table, aes(x = arrangement, y = percent_yes, fill = arrangement)) +
   geom_text(aes(label = paste0(round(percent_yes), "%")), vjust = -0.5) +
   scale_y_continuous(limits = c(0, 100)) +
   scale_fill_brewer(palette = "Set2") +
-  labs(x = NULL, y = "% saying WFH increases productivity",
-       title = "Perceived productivity by work arrangement") +
+  labs(x = NULL, y = "% saying WFH increases productivity") +
   theme_minimal(base_size = 12)
 ```
+
+*Figure 1.* Percentage of respondents who say working from home increases their productivity, by work arrangement (Kaggle data).
 
 ### Does the remote-work effect differ by group?
 
@@ -146,15 +146,17 @@ tibble(
   Chisq = c(age_test$Deviance[2], ind_test$Deviance[2], exp_test$Deviance[2]),
   p     = fmt_p(c(age_test$`Pr(>Chi)`[2], ind_test$`Pr(>Chi)`[2], exp_test$`Pr(>Chi)`[2]))
 ) |>
-  kable(digits = 2, col.names = c("Interaction tested", "df", "Chi-square", "p"),
-        caption = "Likelihood-ratio tests of interaction terms (Kaggle data)")
+  kable(digits = 2, col.names = c("Interaction tested", "df", "Chi-square", "p"))
 ```
+
+*Table 3.* Likelihood-ratio tests of whether the effect of work arrangement on perceived productivity differs by age group, industry, and years of experience (Kaggle data). A p-value above .05 means no significant difference between groups.
 
 
 ## Dataset 2: 2021 remote working survey
 
 ```{r}
 #| label: rws-data
+#| include: false
 
 rws <- read_csv("2021_rws.csv", locale = locale(encoding = "windows-1252"),
                 show_col_types = FALSE) |>
@@ -203,32 +205,50 @@ tibble(
   df = unname(tt$parameter),
   p = fmt_p(tt$p.value)
 ) |>
-  kable(caption = "One-sample t-test: is the average reported change different from 0?")
+  kable()
 ```
 
+*Table 4.* One-sample t-test of whether the average reported productivity change when working remotely differs from 0 (2021 survey data).
+
 ```{r}
-#| label: rws-group-means
+#| label: rws-age-table
 
 rws |> group_by(age_group) |>
   summarise(n = n(), mean_change = mean(prod_change), .groups = "drop") |>
-  kable(digits = 1, col.names = c("Age group", "n", "Mean change (%)"),
-        caption = "Reported productivity change by age group")
+  kable(digits = 1, col.names = c("Age group", "n", "Mean change (%)"))
+```
+
+*Table 5.* Average reported productivity change when working remotely, by age group (2021 survey data).
+
+```{r}
+#| label: rws-industry-table
 
 rws |> group_by(industry) |>
   summarise(n = n(), mean_change = mean(prod_change), .groups = "drop") |>
-  kable(digits = 1, col.names = c("Industry", "n", "Mean change (%)"),
-        caption = "Reported productivity change by industry")
+  kable(digits = 1, col.names = c("Industry", "n", "Mean change (%)"))
+```
+
+*Table 6.* Average reported productivity change when working remotely, by industry (2021 survey data).
+
+```{r}
+#| label: rws-occupation-table
 
 rws |> group_by(occupation_group) |>
   summarise(n = n(), mean_change = mean(prod_change), .groups = "drop") |>
-  kable(digits = 1, col.names = c("Occupation", "n", "Mean change (%)"),
-        caption = "Reported productivity change by occupation")
+  kable(digits = 1, col.names = c("Occupation", "n", "Mean change (%)"))
+```
+
+*Table 7.* Average reported productivity change when working remotely, by occupation (2021 survey data).
+
+```{r}
+#| label: rws-tenure-table
 
 rws |> group_by(tenure) |>
   summarise(n = n(), mean_change = mean(prod_change), .groups = "drop") |>
-  kable(digits = 1, col.names = c("Time in current job", "n", "Mean change (%)"),
-        caption = "Reported productivity change by time in current job")
+  kable(digits = 1, col.names = c("Time in current job", "n", "Mean change (%)"))
 ```
+
+*Table 8.* Average reported productivity change when working remotely, by time in current job (2021 survey data).
 
 ```{r}
 #| label: rws-figure
@@ -242,11 +262,11 @@ rws |>
   ggplot(aes(x = age_group, y = mean)) +
   geom_col(fill = "steelblue", width = 0.6) +
   geom_errorbar(aes(ymin = mean - 1.96 * se, ymax = mean + 1.96 * se), width = 0.2) +
-  labs(x = "Age group", y = "Mean reported productivity change (%)",
-       title = "Reported productivity change when remote, by age group",
-       caption = "Error bars show 95% confidence intervals") +
+  labs(x = "Age group", y = "Mean reported productivity change (%)") +
   theme_minimal(base_size = 12)
 ```
+
+*Figure 2.* Average reported productivity change when working remotely, by age group (2021 survey data). Error bars show 95% confidence intervals.
 
 ### Does the effect of remote time differ by group?
 
@@ -274,9 +294,10 @@ tibble(
   F  = c(age_t$F[2],  ind_t$F[2],  occ_t$F[2],  ten_t$F[2]),
   p  = fmt_p(c(age_t$`Pr(>F)`[2], ind_t$`Pr(>F)`[2], occ_t$`Pr(>F)`[2], ten_t$`Pr(>F)`[2]))
 ) |>
-  kable(digits = 2, col.names = c("Interaction tested", "df", "F", "p"),
-        caption = "F-tests of interaction terms (2021 survey data)")
+  kable(digits = 2, col.names = c("Interaction tested", "df", "F", "p"))
 ```
+
+*Table 9.* F-tests of whether the relationship between share of time spent remote and reported productivity change differs by age group, industry, occupation, and time in current job (2021 survey data). A p-value above .05 means no significant difference between groups.
 
 ### Discussion
 
@@ -285,4 +306,12 @@ tibble(
 ### Conclusion
 
 This research illustrates that remote work is widely considered a benefit by people. We saw that industry and age/years of experience did not prohibit an increase in perceived productivty. In future research, having results from company executives regarding their entire workforce would be crucial to seeing if employers agree witn their employees assessments.
+
+### Appendix
+This project utilized AI to complete parts. The following prompts were used.
+
+Find me data sets that could be used to answer my hypothesis: remote work is associated with higher perceived productivity and that this benefit is present across demographic groups.
+
+Give me an R Studio code that would allow me to compare my hypothesis:  remote work is associated with higher perceived productivity and that this benefit is present across demographic groups. Use both of the attached data sets to give me a step by step guide on how to achieve my goal.
+
 ```
