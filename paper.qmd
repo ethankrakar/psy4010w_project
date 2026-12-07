@@ -25,9 +25,16 @@ The literature reviewed points to one obvious theme, remote work has its benefit
 
 ## Methods
 
-In order to conduct this experiment, I will use results from the Kaggle online data set to create comparisons between remote work respondents and office work respondents @mohamed_elzeini_2023. I will specifically focus on the variable: Do you think that working from home increases your work productivity? Additionally, the data set has occupations, years in the workforce, and age group which can also be used to find results. I will use R Studio and AI assistance to do my analyses.
+In order to conduct this experiment, I will use results from the Kaggle online data set to create comparisons between remote work respondents and office work respondents @mohamed_elzeini_2023. The data set was collected using a Google Form. The form was open from September 20, 2021 to September 28, 2022. Respondents answered the form at their own leisure. There were no missing values in the data set and the data was analyzed using Python. I will specifically focus on the variable: Do you think that working from home increases your work productivity? Additionally, the data set has occupations, years in the workforce, and age group which can also be used to find results. I will use R Studio and AI assistance to do my analyses.
 
-In my analysis, I intend to compare whether job occupation impacts remote work productivity, whether industry impacts remote work productivity, whether age impacts remote work productivity, and whether years in the workforce impact work productivity. By comparing these groups, we can find out if perceived productivity productivity increases across demographics. With the results of these analyses, I will be able to answer my hypothesis, and make suggestions for future research.
+My hypothesis is that remote work is associated with higher perceived productivity and that htis benefit is present across demographic groups. I will adress this using R Studio and AI assistance for coding.
+
+First, I will estimate the overall association between work arrangement and perceived productivity, alongside each demographic variable, to establish main effects. Second, to test whether the benefits of remote work differs across groups, I will separate regerssion models that include an interaction term between work arrangment and each demographic variable: 
+Work Arrangement x Industry
+Work arragnment x age group
+Work arrangment x years in the workforce.
+
+A significant interaction would show that the association between remote work and perceived productivity differs across that demographic group. A non-significant interaction, with a consistenet main effect of remote work, would suggest the benefit is similar across groups. 
 
 ## Results
 ```{r}
