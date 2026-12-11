@@ -9,6 +9,7 @@ abstract: This is an analysis done on a previously conducted study regarding rem
 format:
   apaquarto-html:
     toc: false
+    embed-resources: true
     suppress-author-note: true
     suppress-corresponding-paragraph: true
 bibliography: refs.bib
