@@ -236,7 +236,7 @@ bind_rows(
   kable(col.names = c("Dataset", "Interaction tested", "Test statistic", "p"))
 ```
 
-This table represents how groups interact. The p value represents whether their is a statiscal significance to the interaction.
+This table represents how groups interact. The p value represents whether their is a statistical significance to the interaction.
 
 *Note.* Each row tests whether the link between remote work and perceived productivity differs across groups. A *p*-value above .05 means no significant difference between groups.
 
@@ -248,9 +248,11 @@ Looking at each table individually, Table 2 provides us insight as to the averag
 
 Moving on to Figure 1, figure 1 shows the mean perceived productivity when working remotely by age group. The most change was reported by age groups 25-34 and 35-44. Age group 18-24 reported the lowest mean change.
 
-In table 3, the relationship between remote work and perceived productivity did not differ significantly be age, industry or experience. One point of note is that occupation came close to significance (p=0.051). Some occupational differences may be worth testing. Some occupations lacked respondents which could limit the power to detect differences. 
+In table 3, the relationship between remote work and perceived productivity did not differ significantly be age, industry or experience. One point of note is that occupation came close to significance (p=0.051). Some occupational differences may be worth testing. Some occupations lacked respondents which could limit the power to detect differences.
+
+Overall these results do support my hypothesis that remote work is associated with a higher perceived productivity. Almost all occupations, industry, and age groups show some sort of benefit within their respective analyses. 
  
- Throughout all the tables and data, a lack of respondents is evident in some categories. Given the lack of respondents and limitations presented by self perception, these results should be taken lightly, but do offer us insight as to further research questions. In future research, having results from company executives regarding their entire workforce would be crucial to seeing if employers agree with their employees assessments.
+One limitation, however, is that throughout all the tables and data, a lack of respondents is evident in some categories. Given the lack of respondents and limitations presented by self perception, these results should be taken lightly, but do offer us insight as to further research questions. In future research, having results from company executives regarding their entire workforce would be crucial to seeing if employers agree with their employees assessments.
  
  
 
