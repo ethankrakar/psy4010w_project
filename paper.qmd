@@ -34,7 +34,7 @@ My hypothesis is that remote work is associated with higher perceived productivi
 
 I first checked whether work arrangement was related to perceived productivity. For the Kaggle data I used a chi square test. For the 2021 data, I tested whether the average reported productivity changed differed from zero.
 
-To test whether the benefit of remote work is similar across groups, AI added interaction terms between work arrangement and each demographic variable. In the Kaggle data these were age group, industry, and years of experience, using logistic regression. In the 2021 data set these were age group, occupation, and time in current job, using linear regression. AI compared each model with and without the interaction. A significant interaction means the remote work effect differs across groups. A non-significant interaction suggests the benefit is similar across groups.
+To test whether the benefit of remote work is similar across groups, interaction terms between work arrangement and each demographic variable were used. In the Kaggle data these were age group, industry, and years of experience, using logistic regression. In the 2021 data set these were age group, occupation, and time in current job, using linear regression. Then, each model was compared with and without the interaction. A significant interaction means the remote work effect differs across groups. A non-significant interaction suggests the benefit is similar across groups.
 
 ## Results
 ```{r}
@@ -123,6 +123,7 @@ chi <- chisq.test(table(kg$arrangement, kg$prod_yes))
 kable(kg_table, digits = 1,
       col.names = c("Work arrangement", "n", "Said yes (n)", "Said yes (%)"))
 ```
+This table shows the amount of people who said they did perceive a productivity working from home by work arrangement.
 
 *Note.* "Said yes" = respondents who said working from home increases their productivity. Chi-square test of work arrangement and perceived productivity: chi-square(`r chi$parameter`) = `r round(chi$statistic, 2)`, *p* `r p_text(chi$p.value)`.
 
@@ -156,6 +157,8 @@ bind_rows(
   kable(digits = 1, col.names = c("Variable", "Group", "n", "Mean change (%)"))
 ```
 
+This table shows the average reported productivity change when working remotely by group. The change percentage represents the average increase in perceived remote work productivty.
+
 *Note.* Positive values mean respondents reported being more productive when working remotely. Test of whether the overall mean differs from 0: `r tt_text`.
 
 ```{r}
@@ -174,6 +177,8 @@ rws |>
   labs(x = "Age group", y = "Mean reported productivity change (%)") +
   theme_minimal(base_size = 12)
 ```
+
+This table represents the productivity change when working remotely by age group. The percentage represents how much the change was reported.
 
 ## Differences across groups
 
@@ -231,6 +236,8 @@ bind_rows(
   kable(col.names = c("Dataset", "Interaction tested", "Test statistic", "p"))
 ```
 
+This table represents how groups interact. The p value represents whether their is a statiscal significance to the interaction.
+
 *Note.* Each row tests whether the link between remote work and perceived productivity differs across groups. A *p*-value above .05 means no significant difference between groups.
 
 ### Discussion
@@ -257,3 +264,5 @@ This project utilized AI to complete parts. The following prompts were used.
 Find me data sets that could be used to answer my hypothesis: remote work is associated with higher perceived productivity and that this benefit is present across demographic groups.
 
 Give me an R Studio code that would allow me to compare my hypothesis:  remote work is associated with higher perceived productivity and that this benefit is present across demographic groups. Use both of the attached data sets to give me a step by step guide on how to achieve my goal.
+
+Ai was also responsible for determining which tests to use.
